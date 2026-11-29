@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from main import Category, Product, load_data_from_json
+from src.main import Category, Product, load_data_from_json
 
 
 @pytest.fixture(autouse=True)
@@ -55,9 +55,7 @@ def test_product_types(product):
 def test_category_init(category, product):
     assert category.name == "Тестовая категория"
     assert category.description == "Описание категории"
-    assert len(category.products) == 1
-    assert category.products[0] is product
-    assert isinstance(category.products, list)
+    assert category.products == "Тестовый товар, 1999.99 руб. Остаток: 10 шт.\n"
 
 
 # --- Тесты подсчёта товаров ---
@@ -102,7 +100,8 @@ def test_category_count_multiple_with_products(product):
     assert Category.category_count == 3
     assert Category.product_count == 2
 
-    # --- Тест загрузки из JSON (доп. задание) ---
+
+# --- Тест загрузки из JSON ---
 
 
 def test_load_data_from_json(tmp_path):
@@ -126,5 +125,113 @@ def test_load_data_from_json(tmp_path):
     categories = load_data_from_json(str(file))
     assert len(categories) == 1
     assert categories[0].name == "Категория"
-    assert len(categories[0].products) == 1
-    assert categories[0].products[0].price == 100.0
+    assert "Товар, 100.0 руб. Остаток: 5 шт.\n" in categories[0].products
+
+
+# --- НОВЫЕ ТЕСТЫ ДЛЯ ДЗ 14.2 ---
+
+
+def test_category_add_product(category):
+    """Тест добавления продукта в категорию и обновления счетчиков."""
+    new_product = Product("Новый товар", "Описание", 100.0, 5)
+    initial_count = Category.product_count
+
+    category.add_product(new_product)
+
+    assert Category.product_count == initial_count + 1
+    assert "Новый товар, 100.0 руб. Остаток: 5 шт.\n" in category.products
+
+
+def test_product_price_setter_valid(product):
+    """Тест успешного изменения цены (положительное значение, цена растет)."""
+    product.price = 5000.50
+    assert product.price == 5000.50
+
+
+def test_product_price_setter_invalid(product, capsys):
+    """Тест проверки цены на положительное значение."""
+    product.price = -10.0
+    assert product.price == 1999.99  # Цена не изменилась
+
+    captured = capsys.readouterr()
+    assert "Цена не должна быть нулевая или отрицательная" in captured.out
+
+    product.price = 0
+    assert product.price == 1999.99
+
+
+def test_new_product_classmethod_no_duplicates():
+    """Тест класс-метода new_product, если дубликатов нет."""
+    data = {
+        "name": "Смартфон",
+        "description": "Хороший смартфон",
+        "price": 50000.0,
+        "quantity": 5,
+    }
+    product = Product.new_product(data, products_list=[])
+
+    assert isinstance(product, Product)
+    assert product.name == "Смартфон"
+    assert product.price == 50000.0
+    assert product.quantity == 5
+
+
+# --- ТЕСТЫ ДЛЯ ДОП. ЗАДАНИЙ ---
+
+
+def test_new_product_classmethod_with_duplicate_lower_price(product):
+    """Тест new_product: товар-дубликат с меньшей ценой (цена не меняется, количество суммируется)."""
+    data = {
+        "name": "Тестовый товар",  # совпадает с фикстурой product
+        "description": "Другое описание",
+        "price": 1000.0,  # Меньше, чем 1999.99
+        "quantity": 5,
+    }
+    # Передаем список с существующим товаром
+    result = Product.new_product(data, products_list=[product])
+
+    assert result is product  # Вернулся тот же объект
+    assert result.quantity == 15  # 10 + 5
+    assert result.price == 1999.99  # Цена осталась старой (она выше)
+
+
+def test_new_product_classmethod_with_duplicate_higher_price(product):
+    """Тест new_product: товар-дубликат с большей ценой (цена обновляется, количество суммируется)."""
+    data = {
+        "name": "Тестовый товар",
+        "description": "Другое описание",
+        "price": 5000.0,  # Больше, чем 1999.99
+        "quantity": 5,
+    }
+    result = Product.new_product(data, products_list=[product])
+
+    assert result is product
+    assert result.quantity == 15
+    assert result.price == 5000.0  # Цена обновилась на большую
+
+
+def test_product_price_setter_decrease_confirm_yes(product, monkeypatch, capsys):
+    """Тест понижения цены с подтверждением 'y'."""
+
+    def fake_input(prompt):
+        print(prompt, end="")  # Эмулируем вывод приглашения в консоль
+        return "y"
+
+    # Имитируем ввод пользователя 'y'
+    monkeypatch.setattr("builtins.input", fake_input)
+
+    product.price = 1000.0
+    assert product.price == 1000.0  # Цена понизилась
+
+    # Проверяем, что программа запросила подтверждение
+    captured = capsys.readouterr()
+    assert "Понизить цену с 1999.99 до 1000.0? (y/n):" in captured.out
+
+
+def test_product_price_setter_decrease_confirm_no(product, monkeypatch):
+    """Тест понижения цены с отменой 'n'."""
+    # Имитируем ввод пользователя 'n' (или любой другой)
+    monkeypatch.setattr("builtins.input", lambda _: "n")
+
+    product.price = 1000.0
+    assert product.price == 1999.99  # Цена НЕ понизилась
