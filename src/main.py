@@ -16,40 +16,43 @@ class Product:
         self.__price = price
         self.quantity = quantity
 
+    def __str__(self) -> str:
+        """Строковое отображение продукта."""
+        return f"{self.name}, {self.price} руб. Остаток: {self.quantity} шт."
+
+    def __add__(self, other: "Product") -> float:
+        """Магический метод сложения: возвращает общую стоимость товаров на складе."""
+        if isinstance(other, Product):
+            return (self.price * self.quantity) + (other.price * other.quantity)
+        raise TypeError("Складывать можно только объекты Product")
+
     @property
     def price(self) -> float:
-        """Геттер для цены."""
         return self.__price
 
     @price.setter
     def price(self, new_price: float) -> None:
-        """Сеттер для цены с проверкой на положительное значение и подтверждением понижения."""
         if new_price <= 0:
             print("Цена не должна быть нулевая или отрицательная")
             return
 
-        # Если новая цена ниже текущей, спрашиваем подтверждение
         if new_price < self.__price:
             answer = input(f"Понизить цену с {self.__price} до {new_price}? (y/n): ")
             if answer.lower() != "y":
-                return  # Отмена действия
+                return
 
         self.__price = new_price
 
     @classmethod
     def new_product(cls, product_data: dict, products_list: list = None) -> "Product":
-        """Класс-метод для создания товара из словаря с проверкой на дубликаты."""
         if products_list:
             for p in products_list:
                 if p.name == product_data["name"]:
-                    # Если нашли дубликат: складываем количество
                     p.quantity += product_data["quantity"]
-                    # Выбираем максимальную цену
                     if product_data["price"] > p.price:
                         p.price = product_data["price"]
-                    return p  # Возвращаем существующий обновленный товар
+                    return p
 
-        # Если дубликата нет — создаем новый
         return cls(
             name=product_data["name"],
             description=product_data["description"],
@@ -76,6 +79,11 @@ class Category:
         Category.category_count += 1
         Category.product_count += len(products)
 
+    def __str__(self) -> str:
+        """Строковое отображение категории: общее количество товаров на складе."""
+        total_quantity = sum(product.quantity for product in self.__products)
+        return f"{self.name}, количество продуктов: {total_quantity} шт."
+
     def add_product(self, product: Product) -> None:
         """Добавляет продукт в категорию."""
         self.__products.append(product)
@@ -84,14 +92,29 @@ class Category:
     @property
     def products(self) -> str:
         """Геттер, возвращающий строку со всеми продуктами категории."""
-        result = ""
-        for product in self.__products:
-            result += f"{product.name}, {product.price} руб. Остаток: {product.quantity} шт.\n"
-        return result
+        return "\n".join([str(product) for product in self.__products])
+
+
+# (Дополнительное задание) Класс-итератор для перебора товаров категории
+class CategoryIterator:
+    """Итератор для перебора товаров в категории."""
+
+    def __init__(self, category: Category):
+        self._products = category._Category__products  # Доступ к приватному атрибуту
+        self._index = 0
+
+    def __iter__(self):
+        return self
+
+    def __next__(self) -> Product:
+        if self._index < len(self._products):
+            product = self._products[self._index]
+            self._index += 1
+            return product
+        raise StopIteration
 
 
 def load_data_from_json(file_path: str) -> List[Category]:
-    """Загружает категории и товары из JSON-файла."""
     with open(file_path, "r", encoding="utf-8") as f:
         data = json.load(f)
 
@@ -117,12 +140,19 @@ def load_data_from_json(file_path: str) -> List[Category]:
 
 
 if __name__ == "__main__":
+    # Демонстрация работы
     product1 = Product("Ноутбук", "Игровой ноутбук", 150000.50, 5)
     product2 = Product("Мышь", "Беспроводная мышь", 2500.00, 20)
 
-    category1 = Category("Электроника", "Техника и гаджеты", [product1])
-    category1.add_product(product2)
+    print(product1)  # Ноутбук, 150000.5 руб. Остаток: 5 шт.
 
-    print(f"Категорий: {Category.category_count}")
-    print(f"Товаров: {Category.product_count}")
-    print(category1.products)
+    total_cost = product1 + product2
+    print(f"Общая стоимость: {total_cost} руб.")
+
+    category1 = Category("Электроника", "Техника и гаджеты", [product1, product2])
+    print(category1)  # Электроника, количество продуктов: 25 шт.
+
+    print("\nПеребор товаров через итератор:")
+    iterator = CategoryIterator(category1)
+    for p in iterator:
+        print(p)

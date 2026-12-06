@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from src.main import Category, Product, load_data_from_json
+from src.main import Category, CategoryIterator, Product, load_data_from_json
 
 
 @pytest.fixture(autouse=True)
@@ -55,7 +55,7 @@ def test_product_types(product):
 def test_category_init(category, product):
     assert category.name == "Тестовая категория"
     assert category.description == "Описание категории"
-    assert category.products == "Тестовый товар, 1999.99 руб. Остаток: 10 шт.\n"
+    assert category.products == "Тестовый товар, 1999.99 руб. Остаток: 10 шт."
 
 
 # --- Тесты подсчёта товаров ---
@@ -125,7 +125,7 @@ def test_load_data_from_json(tmp_path):
     categories = load_data_from_json(str(file))
     assert len(categories) == 1
     assert categories[0].name == "Категория"
-    assert "Товар, 100.0 руб. Остаток: 5 шт.\n" in categories[0].products
+    assert "Товар, 100.0 руб. Остаток: 5 шт." in categories[0].products
 
 
 # --- НОВЫЕ ТЕСТЫ ДЛЯ ДЗ 14.2 ---
@@ -139,7 +139,7 @@ def test_category_add_product(category):
     category.add_product(new_product)
 
     assert Category.product_count == initial_count + 1
-    assert "Новый товар, 100.0 руб. Остаток: 5 шт.\n" in category.products
+    assert "Новый товар, 100.0 руб. Остаток: 5 шт." in category.products
 
 
 def test_product_price_setter_valid(product):
@@ -235,3 +235,48 @@ def test_product_price_setter_decrease_confirm_no(product, monkeypatch):
 
     product.price = 1000.0
     assert product.price == 1999.99  # Цена НЕ понизилась
+
+
+# --- ТЕСТЫ ДЛЯ ДЗ 15.1 ---
+
+
+def test_product_str():
+    """Тест строкового отображения продукта."""
+    product = Product("Смартфон", "Хороший", 1000.0, 5)
+    assert str(product) == "Смартфон, 1000.0 руб. Остаток: 5 шт."
+
+
+def test_category_str(product):
+    """Тест строкового отображения категории (сумма всех quantity)."""
+    product2 = Product("Товар 2", "Описание", 500.0, 3)
+    category = Category("Тестовая категория", "Описание", [product, product2])
+    # У фикстуры product quantity=10, у product2 quantity=3 => 13
+    assert str(category) == "Тестовая категория, количество продуктов: 13 шт."
+
+
+def test_product_add():
+    """Тест магического метода сложения (общая стоимость товаров)."""
+    product1 = Product("Товар 1", "Описание", 100.0, 10)  # 100 * 10 = 1000
+    product2 = Product("Товар 2", "Описание", 200.0, 2)  # 200 * 2 = 400
+    assert product1 + product2 == 1400.0
+
+
+def test_product_add_type_error():
+    """Тест ошибки при сложении продукта с чем-то другим."""
+    product = Product("Товар 1", "Описание", 100.0, 10)
+    with pytest.raises(TypeError):
+        _ = product + 100
+
+
+def test_category_iterator(category, product):
+    """Тест итератора для категории (доп. задание)."""
+    product2 = Product("Новый товар", "Описание", 100.0, 5)
+    category.add_product(product2)
+
+    products_from_iter = []
+    for p in CategoryIterator(category):
+        products_from_iter.append(p)
+
+    assert len(products_from_iter) == 2
+    assert products_from_iter[0] is product
+    assert products_from_iter[1] is product2
