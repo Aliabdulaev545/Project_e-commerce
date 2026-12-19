@@ -21,10 +21,10 @@ class Product:
         return f"{self.name}, {self.price} руб. Остаток: {self.quantity} шт."
 
     def __add__(self, other: "Product") -> float:
-        """Магический метод сложения: возвращает общую стоимость товаров на складе."""
-        if isinstance(other, Product):
-            return (self.price * self.quantity) + (other.price * other.quantity)
-        raise TypeError("Складывать можно только объекты Product")
+        """Сложение только товаров одного класса."""
+        if type(self) is not type(other):
+            raise TypeError("Складывать можно только товары одного класса")
+        return (self.price * self.quantity) + (other.price * other.quantity)
 
     @property
     def price(self) -> float:
@@ -44,7 +44,7 @@ class Product:
         self.__price = new_price
 
     @classmethod
-    def new_product(cls, product_data: dict, products_list: list = None) -> "Product":
+    def new_product(cls, product_data: dict, products_list: list | None = None) -> "Product":
         if products_list:
             for p in products_list:
                 if p.name == product_data["name"]:
@@ -59,6 +59,46 @@ class Product:
             price=product_data["price"],
             quantity=product_data["quantity"],
         )
+
+
+class Smartphone(Product):
+    """Смартфон — наследник Product."""
+
+    def __init__(
+        self,
+        name: str,
+        description: str,
+        price: float,
+        quantity: int,
+        efficiency: float,
+        model: str,
+        memory: int,
+        color: str,
+    ) -> None:
+        super().__init__(name, description, price, quantity)
+        self.efficiency = efficiency
+        self.model = model
+        self.memory = memory
+        self.color = color
+
+
+class LawnGrass(Product):
+    """Трава газонная — наследник Product."""
+
+    def __init__(
+        self,
+        name: str,
+        description: str,
+        price: float,
+        quantity: int,
+        country: str,
+        germination_period: str,
+        color: str,
+    ) -> None:
+        super().__init__(name, description, price, quantity)
+        self.country = country
+        self.germination_period = germination_period
+        self.color = color
 
 
 class Category:
@@ -85,7 +125,9 @@ class Category:
         return f"{self.name}, количество продуктов: {total_quantity} шт."
 
     def add_product(self, product: Product) -> None:
-        """Добавляет продукт в категорию."""
+        """Добавляет продукт в категорию, только Product и его наследников."""
+        if not isinstance(product, Product):
+            raise TypeError("В категорию можно добавлять только Product и его наследников")
         self.__products.append(product)
         Category.product_count += 1
 
@@ -100,7 +142,7 @@ class CategoryIterator:
     """Итератор для перебора товаров в категории."""
 
     def __init__(self, category: Category):
-        self._products = category._Category__products  # Доступ к приватному атрибуту
+        self._products = category._Category__products  # type: ignore[attr-defined]
         self._index = 0
 
     def __iter__(self):

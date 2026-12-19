@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from src.main import Category, CategoryIterator, Product, load_data_from_json
+from main import Category, CategoryIterator, LawnGrass, Product, Smartphone, load_data_from_json
 
 
 @pytest.fixture(autouse=True)
@@ -280,3 +280,86 @@ def test_category_iterator(category, product):
     assert len(products_from_iter) == 2
     assert products_from_iter[0] is product
     assert products_from_iter[1] is product2
+
+
+# --- ДЗ 16.1: наследники Product ---
+
+
+def test_smartphone_init():
+    phone = Smartphone("iPhone 15", "Смартфон", 99999.0, 10, 95.5, "15", 256, "чёрный")
+    assert phone.name == "iPhone 15"
+    assert phone.description == "Смартфон"
+    assert phone.price == 99999.0
+    assert phone.quantity == 10
+    assert phone.efficiency == 95.5
+    assert phone.model == "15"
+    assert phone.memory == 256
+    assert phone.color == "чёрный"
+    assert isinstance(phone, Product)
+
+
+def test_lawn_grass_init():
+    grass = LawnGrass("Газон", "Трава", 500.0, 20, "Россия", "14 дней", "зелёный")
+    assert grass.name == "Газон"
+    assert grass.price == 500.0
+    assert grass.quantity == 20
+    assert grass.country == "Россия"
+    assert grass.germination_period == "14 дней"
+    assert grass.color == "зелёный"
+    assert isinstance(grass, Product)
+
+
+def test_smartphone_str():
+    phone = Smartphone("iPhone 15", "Смартфон", 99999.0, 10, 95.5, "15", 256, "чёрный")
+    assert str(phone) == "iPhone 15, 99999.0 руб. Остаток: 10 шт."
+
+
+# --- ДЗ 16.1: сложение только одинаковых классов ---
+
+
+def test_add_smartphones():
+    s1 = Smartphone("A", "d", 100.0, 1, 90, "1", 128, "red")
+    s2 = Smartphone("B", "d", 200.0, 2, 80, "2", 256, "blue")
+    assert s1 + s2 == 500.0
+
+
+def test_add_lawn_grass():
+    g1 = LawnGrass("A", "d", 100.0, 1, "RU", "10", "green")
+    g2 = LawnGrass("B", "d", 50.0, 2, "RU", "10", "green")
+    assert g1 + g2 == 200.0
+
+
+def test_add_smartphone_and_lawn_grass_raises():
+    phone = Smartphone("A", "d", 100.0, 1, 90, "1", 128, "red")
+    grass = LawnGrass("B", "d", 50.0, 2, "RU", "10", "green")
+    with pytest.raises(TypeError):
+        _ = phone + grass
+
+
+def test_add_product_and_smartphone_raises():
+    product = Product("A", "d", 100.0, 1)
+    phone = Smartphone("B", "d", 100.0, 1, 90, "1", 128, "red")
+    with pytest.raises(TypeError):
+        _ = product + phone
+
+
+# --- ДЗ 16.1: защита add_product ---
+
+
+def test_add_product_accepts_heirs():
+    category = Category("К", "d", [])
+    category.add_product(Product("A", "d", 10.0, 1))
+    category.add_product(Smartphone("B", "d", 20.0, 1, 90, "1", 128, "red"))
+    category.add_product(LawnGrass("C", "d", 30.0, 1, "RU", "10", "green"))
+    assert len(category.products.splitlines()) == 3
+    assert Category.product_count == 3
+
+
+def test_add_product_invalid_raises():
+    category = Category("К", "d", [])
+    with pytest.raises(TypeError):
+        category.add_product("не продукт")
+    with pytest.raises(TypeError):
+        category.add_product(123)
+    with pytest.raises(TypeError):
+        category.add_product(object())
