@@ -17,9 +17,12 @@
   - `category_count` — общее количество созданных категорий
   - `product_count` — общее количество товаров во всех категориях
 - **Функция `load_data_from_json(path)`** — читает JSON-файл и создаёт объекты `Category` и `Product` (дополнительное задание).
-- Классы-наследники `Smartphone` и `LawnGrass` (расширяют `Product`).
-- Сложение (`__add__`) только товаров одного класса; при разных классах — `TypeError`.
-- `Category.add_product` проверяет `isinstance(product, Product)`.
+  - Классы-наследники `Smartphone` и `LawnGrass` (расширяют `Product`).
+  - Сложение (`__add__`) только товаров одного класса; при разных классах — `TypeError`.
+  - `Category.add_product` проверяет `isinstance(product, Product)`.
+- **Абстрактный базовый класс `BaseProduct` (ABC) с абстрактным `__str__`.
+  - Миксин `ReprMixin`, печатающий информацию о создании объекта; добавлен в MRO `Product`.
+  - `Smartphone` и `LawnGrass` наследуются только от `Product`.
 
 ## Структура проекта
 .
