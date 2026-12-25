@@ -2,7 +2,16 @@ import json
 
 import pytest
 
-from main import Category, CategoryIterator, LawnGrass, Product, Smartphone, load_data_from_json
+from main import (
+    BaseProduct,
+    Category,
+    CategoryIterator,
+    LawnGrass,
+    Product,
+    ReprMixin,
+    Smartphone,
+    load_data_from_json,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -363,3 +372,37 @@ def test_add_product_invalid_raises():
         category.add_product(123)
     with pytest.raises(TypeError):
         category.add_product(object())
+
+
+# --- ДЗ 16.2: абстрактный класс ---
+
+
+def test_base_product_is_abstract():
+    with pytest.raises(TypeError):
+        BaseProduct()
+
+
+def test_product_is_subclass_of_base():
+    assert issubclass(Product, BaseProduct)
+    assert issubclass(Smartphone, Product)
+    assert issubclass(LawnGrass, Product)
+
+
+def test_smartphone_not_direct_subclass_of_base():
+    assert Smartphone.__bases__ == (Product,)
+    assert LawnGrass.__bases__ == (Product,)
+
+
+# --- ДЗ 16.2: миксин ---
+
+
+def test_mixin_prints_on_init(capsys):
+    Product("Тест", "Описание", 100.0, 1)
+    captured = capsys.readouterr()
+    assert "Создан объект" in captured.out
+    assert "Product" in captured.out
+    assert "Тест" in captured.out
+
+
+def test_mixin_in_product_mro():
+    assert ReprMixin in Product.__mro__

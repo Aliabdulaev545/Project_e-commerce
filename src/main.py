@@ -1,8 +1,41 @@
 import json
+from abc import ABC, abstractmethod
 from typing import List
 
 
-class Product:
+class BaseProduct(ABC):
+    """Абстрактный базовый класс для всех продуктов."""
+
+    name: str
+    description: str
+    quantity: int
+
+    @property
+    @abstractmethod
+    def price(self) -> float:
+        """Цена продукта."""
+        ...
+
+    @abstractmethod
+    def __str__(self) -> str:
+        """Строковое представление продукта."""
+        ...
+
+    def __repr__(self) -> str:
+        return (
+            f"{self.__class__.__name__}("
+            f"name={self.name!r}, description={self.description!r}, "
+            f"price={self.price!r}, quantity={self.quantity!r})"
+        )
+
+
+class ReprMixin:
+    def __init__(self, *args, **kwargs) -> None:
+        print(f"Создан объект: {self!r}")
+        super().__init__()
+
+
+class Product(ReprMixin, BaseProduct):
     """Класс для описания товара в интернет-магазине."""
 
     name: str
@@ -15,6 +48,7 @@ class Product:
         self.description = description
         self.__price = price
         self.quantity = quantity
+        super().__init__()
 
     def __str__(self) -> str:
         """Строковое отображение продукта."""
