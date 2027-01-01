@@ -44,6 +44,8 @@ class Product(ReprMixin, BaseProduct):
     quantity: int
 
     def __init__(self, name: str, description: str, price: float, quantity: int) -> None:
+        if quantity <= 0:
+            raise ValueError("Товар с нулевым количеством не может быть добавлен")
         self.name = name
         self.description = description
         self.__price = price
@@ -157,6 +159,13 @@ class Category:
         """Строковое отображение категории: общее количество товаров на складе."""
         total_quantity = sum(product.quantity for product in self.__products)
         return f"{self.name}, количество продуктов: {total_quantity} шт."
+
+    def average_price(self) -> float:
+        """Средняя цена товаров в категории. 0, если товаров нет."""
+        try:
+            return sum(product.price for product in self.__products) / len(self.__products)
+        except ZeroDivisionError:
+            return 0
 
     def add_product(self, product: Product) -> None:
         """Добавляет продукт в категорию, только Product и его наследников."""

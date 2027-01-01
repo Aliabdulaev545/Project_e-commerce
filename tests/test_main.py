@@ -406,3 +406,56 @@ def test_mixin_prints_on_init(capsys):
 
 def test_mixin_in_product_mro():
     assert ReprMixin in Product.__mro__
+
+
+# --- ДЗ 17.1: ValueError при нулевом количестве ---
+
+
+def test_product_zero_quantity_raises():
+    with pytest.raises(ValueError, match="Товар с нулевым количеством не может быть добавлен"):
+        Product("Товар", "Описание", 100.0, 0)
+
+
+def test_product_negative_quantity_raises():
+    with pytest.raises(ValueError, match="Товар с нулевым количеством не может быть добавлен"):
+        Product("Товар", "Описание", 100.0, -5)
+
+
+def test_smartphone_zero_quantity_raises():
+    with pytest.raises(ValueError):
+        Smartphone("A", "d", 100.0, 0, 90, "1", 128, "red")
+
+
+def test_lawn_grass_zero_quantity_raises():
+    with pytest.raises(ValueError):
+        LawnGrass("A", "d", 100.0, 0, "RU", "10", "green")
+
+
+# --- ДЗ 17.1: average_price ---
+
+
+def test_average_price_empty_category():
+    category = Category("Пустая", "Описание", [])
+    assert category.average_price() == 0
+
+
+def test_average_price_single_product():
+    product = Product("Товар", "Описание", 100.0, 5)
+    category = Category("К", "Описание", [product])
+    assert category.average_price() == 100.0
+
+
+def test_average_price_multiple_products():
+    p1 = Product("A", "d", 100.0, 5)
+    p2 = Product("B", "d", 200.0, 3)
+    p3 = Product("C", "d", 300.0, 1)
+    category = Category("К", "Описание", [p1, p2, p3])
+    assert category.average_price() == 200.0
+
+
+def test_average_price_ignores_quantity():
+    """Средняя цена считается по price, а не по price * quantity."""
+    p1 = Product("A", "d", 100.0, 100)
+    p2 = Product("B", "d", 200.0, 1)
+    category = Category("К", "Описание", [p1, p2])
+    assert category.average_price() == 150.0
